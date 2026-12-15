@@ -48,6 +48,12 @@ PC0→ASA inside 192.168.10.1 — works
 PC0→Router0 192.168.20.2 — works
 PC0→Server0 203.0.113.2 — works
 Server0→PC0 192.168.10.10 — fails, as designed (outside Level 0 cannot start traffic to inside Level 100)
+<img width="1020" height="440" alt="ASW Firewall 1b" src="https://github.com/user-attachments/assets/89fc65cb-71ad-4fc7-9aee-c8661fe76030" />
+
+<img width="930" height="759" alt="ASW Firewall 1" src="https://github.com/user-attachments/assets/62266e61-70cb-4f4d-af89-55969b50e7b7" />
+<img width="591" height="460" alt="ASA Firewall 2" src="https://github.com/user-attachments/assets/6776e285-4d7a-40e0-9432-ee3eae0e0202" />
+<img width="626" height="525" alt="ASA Firewall 4 Router reconfig" src="https://github.com/user-attachments/assets/0eae1c35-a269-40eb-b412-8377688df9ba" />
+
 Step 3 — NAT/PAT (verified)
 ASA only:
 object network INSIDE-NET
@@ -58,11 +64,6 @@ ICMP PAT from inside:192.168.10.10 to outside:192.168.20.1/39844
 Inside PCs are hidden behind the ASA outside address 192.168.20.1.
 Screenshots
 Topology overview
-<img width="1020" height="440" alt="ASW Firewall 1b" src="https://github.com/user-attachments/assets/89fc65cb-71ad-4fc7-9aee-c8661fe76030" />
-
-<img width="930" height="759" alt="ASW Firewall 1" src="https://github.com/user-attachments/assets/62266e61-70cb-4f4d-af89-55969b50e7b7" />
-<img width="591" height="460" alt="ASA Firewall 2" src="https://github.com/user-attachments/assets/6776e285-4d7a-40e0-9432-ee3eae0e0202" />
-<img width="626" height="525" alt="ASA Firewall 4 Router reconfig" src="https://github.com/user-attachments/assets/0eae1c35-a269-40eb-b412-8377688df9ba" />
 
 !ASA Firewall Lab Topology
 Step 2 — ASA interfaces and routes
@@ -90,6 +91,8 @@ Next
 Static NAT
 ACLs
 DMZ 10.0.0.0/24, Security Level 50 — Web / DNS / FTP servers
+<img width="615" height="575" alt="image" src="https://github.com/user-attachments/assets/270830df-ab08-4f3c-9f04-a199a77883c2" />
+
 Step 4 — Static NAT proof
 show xlate showing the permanent static translation, flags s: NAT from inside:192.168.10.10/32 to outside:192.168.20.10/32.
 !ASA Step 4 Static NAT Show Xlate
