@@ -90,3 +90,16 @@ Next
 Static NAT
 ACLs
 DMZ 10.0.0.0/24, Security Level 50 — Web / DNS / FTP servers
+Step 4 — Static NAT proof
+show xlate showing the permanent static translation, flags s: NAT from inside:192.168.10.10/32 to outside:192.168.20.10/32.
+!ASA Step 4 Static NAT Show Xlate
+Step 5 — ACL proof
+Server0 can now ping PC0 at 192.168.20.10, PC1 at 192.168.10.11 is still blocked, and PC0 to Server0 still works.
+!ASA Step 5 ACL Ping Tests
+Troubleshooting notes
+ASA Vlan1 was initially unassigned — it had no IP, so PC0→192.168.10.1 failed. Fixed by re-entering the Vlan1 IP.
+Router0 Gig0/0 was initially typed as 192.168.2.2 (missing a zero). The static route would not install because next-hop 192.168.20.1 was unreachable. Corrected to 192.168.20.2, then show ip route showed S 192.168.10.0/24 via 192.168.20.1.
+Packet Tracer's ASA has no inspection_default class-map by default — create it first. The policy-map name is global_policy (underscore, not hyphen).
+Ping to the ASA's own outside address 192.168.20.1 is dropped by the ASA by default. Test through-traffic (192.168.20.2, 203.0.113.2) instead.
+Next
+DMZ 10.0.0.0/24, Security Level 50 — Web / DNS / FTP servers
