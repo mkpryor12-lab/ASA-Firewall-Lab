@@ -58,6 +58,8 @@ ICMP PAT from inside:192.168.10.10 to outside:192.168.20.1/39844
 Inside PCs are hidden behind the ASA outside address 192.168.20.1.
 Screenshots
 Topology overview
+<img width="1020" height="440" alt="ASW Firewall 1b" src="https://github.com/user-attachments/assets/89fc65cb-71ad-4fc7-9aee-c8661fe76030" />
+
 <img width="930" height="759" alt="ASW Firewall 1" src="https://github.com/user-attachments/assets/62266e61-70cb-4f4d-af89-55969b50e7b7" />
 <img width="591" height="460" alt="ASA Firewall 2" src="https://github.com/user-attachments/assets/6776e285-4d7a-40e0-9432-ee3eae0e0202" />
 <img width="626" height="525" alt="ASA Firewall 4 Router reconfig" src="https://github.com/user-attachments/assets/0eae1c35-a269-40eb-b412-8377688df9ba" />
