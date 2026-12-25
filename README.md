@@ -1,14 +1,20 @@
 # ASA-Firewall-Lab
+ASA Firewall Lab — Cisco ASA 5505 in Packet Tracer
 Based on ITTechStudies, "Cisco ASA Firewall Configuration in Packet Tracer" (39:15, Sep 14, 2026): https://youtu.be/u3O__d31fD8
 Built from scratch, not the video's downloadable topology.
-Devices — 6 total
+Devices — 10 total
 Network gear:
-Switch0 — 2960-24TT
-Router0 — 2911
+Switch0 — 2960-24TT, inside
+Router0 — 2911, outside
 ASA 5505
+DMZ switch — 2960-24TT
 Endpoints:
 PC0, PC1 — inside
 Server0 — outside / internet stand-in
+WebServer — DMZ
+DNS server — DMZ
+FTP server — DMZ
+Packet Tracer has one Server-PT device type. The Web, DNS, and FTP roles are set in each server's Services tab.
 File: ASA-Firewall-Lab.pkt
 IP plan
 Inside 192.168.10.0/24, Security Level 100:
@@ -21,12 +27,22 @@ Router0 Gig0/0 192.168.20.2/30
 Outside 203.0.113.0/30:
 Router0 Gig0/1 203.0.113.1/30
 Server0 203.0.113.2/30, gateway 203.0.113.1
+DMZ 10.0.0.0/24, Security Level 50:
+ASA VLAN 3 (dmz) 10.0.0.1/24
+WebServer 10.0.0.10/24, gateway 10.0.0.1
+DNS server 10.0.0.11/24, gateway 10.0.0.1
+FTP server 10.0.0.12/24, gateway 10.0.0.1
 Cabling
 PC0 FastEthernet0 → Switch0 Fa0/1
 PC1 FastEthernet0 → Switch0 Fa0/2
 Switch0 Fa0/24 → ASA Ethernet0/1 (inside)
 ASA Ethernet0/0 → Router0 Gig0/0 (outside)
 Router0 Gig0/1 → Server0 FastEthernet0
+ASA Ethernet0/2 → DMZ switch Fa0/24 (DMZ)
+WebServer FastEthernet0 → DMZ switch Fa0/1
+DNS server FastEthernet0 → DMZ switch Fa0/2
+FTP server FastEthernet0 → DMZ switch Fa0/3
+All cables are Copper Straight-Through.
 Step 1 — Baseline office network (verified)
 No ASA yet. Router0 Gig0/0 was 192.168.10.1, Gig0/1 was 203.0.113.1.
 All pings worked: PC0→PC1, PC0→gateway, PC0→Server0, Server0→PC0.
@@ -79,6 +95,30 @@ Tests:
 Server0→192.168.20.10 — works now (4/4 replies, 0% loss)
 Server0→PC1 192.168.10.11 — still fails, the ACL only allows PC0
 PC0→Server0 203.0.113.2 — still works, inside to outside untouched
+Step 6 — DMZ (verified 2026-12-25)
+Four devices were added: a DMZ switch and Web, DNS, and FTP Server-PT devices on 10.0.0.0/24 at Security Level 50.
+ASA:
+interface ethernet0/2
+ switchport access vlan 3
+interface vlan 3
+ no forward interface vlan 2
+ nameif dmz
+ security-level 50
+ ip address 10.0.0.1 255.255.255.0
+ no shutdown
+The ASA 5505 base license allows only two fully functioning named interfaces. The third interface needs a no forward line before nameif. In this lab the restriction is on outside VLAN 2, so inside can reach the DMZ and outside is the license-restricted side.
+Inside-to-DMZ PAT was also configured:
+object network INSIDE-TO-DMZ
+ subnet 192.168.10.0 255.255.255.0
+ nat (inside,dmz) dynamic interface
+DMZ replies are allowed back to inside, but DMZ devices cannot start ping traffic into inside:
+access-list DMZ-IN extended permit icmp any any echo-reply
+access-group DMZ-IN in interface dmz
+Tests — verified 2026-12-25:
+PC0→WebServer 10.0.0.10 — works, 4/4 replies, 0% loss
+PC0→DNS server 10.0.0.11 — works after first-packet ARP learning
+PC0→FTP server 10.0.0.12 — works after first-packet ARP learning
+WebServer→PC0 192.168.10.10 — fails, as designed. The DMZ can answer inside, but it cannot start traffic into inside.
 Screenshots
 Topology overview
 ASA Firewall Lab Topology
@@ -97,10 +137,17 @@ ASA Step 4 Static NAT Show Xlate
 Step 5 — ACL proof
 Server0 can now ping PC0 at 192.168.20.10, PC1 at 192.168.10.11 is still blocked, and PC0 to Server0 still works.
 ASA Step 5 ACL Ping Tests
+Step 6 — DMZ interface
+show interface ip brief showing Vlan3 dmz 10.0.0.1 up/up, alongside inside 192.168.10.1 and outside 192.168.20.1.
+ASA Step 6 DMZ Interface
+Step 6 — DMZ ping tests
+PC0 reaches the DMZ servers at 10.0.0.10, 10.0.0.11, and 10.0.0.12. WebServer pinging PC0 192.168.10.10 fails, as designed.
+ASA Step 6 DMZ Ping Tests
 Troubleshooting notes
 ASA Vlan1 was initially unassigned — it had no IP, so PC0→192.168.10.1 failed. Fixed by re-entering the Vlan1 IP.
 Router0 Gig0/0 was initially typed as 192.168.2.2 (missing a zero). The static route would not install because next-hop 192.168.20.1 was unreachable. Corrected to 192.168.20.2, then show ip route showed S 192.168.10.0/24 via 192.168.20.1.
 Packet Tracer's ASA has no inspection_default class-map by default — create it first. The policy-map name is global_policy (underscore, not hyphen).
 Ping to the ASA's own outside address 192.168.20.1 is dropped by the ASA by default. Test through-traffic (192.168.20.2, 203.0.113.2) instead.
-Next
-DMZ 10.0.0.0/24, Security Level 50 — Web / DNS / FTP servers
+ASA 5505 base license: nameif dmz was rejected until a no forward line was added before it. With no forward interface vlan 1, DMZ replies to inside were dropped completely in Packet Tracer. The DMZ-IN ACL hit count proved the replies reached the ASA. Only one no forward command is allowed, and no no forward is invalid in Packet Tracer, so VLAN 3 was deleted and rebuilt with no forward interface vlan 2. Deleting VLAN 3 also removed the DMZ-IN access-group, so it had to be reapplied.
+Packet Tracer ASA ping syntax is plain ping 10.0.0.10. ping dmz 10.0.0.10 is invalid in Packet Tracer.
+Exiting too far drops from ciscoasa# to ciscoasa> (logoff), where write memory and show fail. Fix: enable, then press Enter at the blank password.
