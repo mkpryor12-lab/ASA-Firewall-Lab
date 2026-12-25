@@ -1,5 +1,4 @@
 # ASA-Firewall-Lab
-ASA Firewall Lab — Cisco ASA 5505 in Packet Tracer
 Based on ITTechStudies, "Cisco ASA Firewall Configuration in Packet Tracer" (39:15, Sep 14, 2026): https://youtu.be/u3O__d31fD8
 Built from scratch, not the video's downloadable topology.
 Devices — 10 total
@@ -121,27 +120,35 @@ PC0→FTP server 10.0.0.12 — works after first-packet ARP learning
 WebServer→PC0 192.168.10.10 — fails, as designed. The DMZ can answer inside, but it cannot start traffic into inside.
 Screenshots
 Topology overview
+
 ASA Firewall Lab Topology
 Step 2 — ASA interfaces and routes
 ASA Vlan1 inside 192.168.10.1 and Vlan2 outside 192.168.20.1 up, with the default route via Router0 192.168.20.2.
+⬇⬇ PUT SCREENSHOT HERE: ASA_Step2_Show_Route.png ⬇⬇
 ASA Step 2 Show Route
 Step 2 — Ping tests
 Inside to outside works (PC0 to Router0 192.168.20.2 and Server0 203.0.113.2). Outside to inside is blocked (Server0 to PC0 192.168.10.10 fails, as designed).
+⬇⬇ PUT SCREENSHOT HERE: ASA_Step2_Ping_Tests.png ⬇⬇
 ASA Step 2 Ping Tests
 Step 3 — NAT/PAT proof
 show xlate showing PC0 translated behind the ASA outside address: ICMP PAT from inside:192.168.10.10 to outside:192.168.20.1/39844.
+⬇⬇ PUT SCREENSHOT HERE: ASA_Step3_NAT_PAT_Show_Xlate.png ⬇⬇
 ASA Step 3 NAT PAT Show Xlate
 Step 4 — Static NAT proof
 show xlate showing the permanent static translation, flags s: NAT from inside:192.168.10.10/32 to outside:192.168.20.10/32.
+⬇⬇ PUT SCREENSHOT HERE: ASA_Step4_Static_NAT_Show_Xlate.png ⬇⬇
 ASA Step 4 Static NAT Show Xlate
 Step 5 — ACL proof
 Server0 can now ping PC0 at 192.168.20.10, PC1 at 192.168.10.11 is still blocked, and PC0 to Server0 still works.
+⬇⬇ PUT SCREENSHOT HERE: ASA_Step5_ACL_Ping_Tests.png ⬇⬇
 ASA Step 5 ACL Ping Tests
 Step 6 — DMZ interface
 show interface ip brief showing Vlan3 dmz 10.0.0.1 up/up, alongside inside 192.168.10.1 and outside 192.168.20.1.
+⬇⬇ PUT SCREENSHOT HERE: ASA_Step6_DMZ_Interface.png ⬇⬇
 ASA Step 6 DMZ Interface
 Step 6 — DMZ ping tests
 PC0 reaches the DMZ servers at 10.0.0.10, 10.0.0.11, and 10.0.0.12. WebServer pinging PC0 192.168.10.10 fails, as designed.
+⬇⬇ PUT SCREENSHOT HERE: ASA_Step6_DMZ_Ping_Tests.png ⬇⬇
 ASA Step 6 DMZ Ping Tests
 Troubleshooting notes
 ASA Vlan1 was initially unassigned — it had no IP, so PC0→192.168.10.1 failed. Fixed by re-entering the Vlan1 IP.
