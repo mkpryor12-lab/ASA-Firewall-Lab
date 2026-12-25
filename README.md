@@ -48,12 +48,6 @@ PC0→ASA inside 192.168.10.1 — works
 PC0→Router0 192.168.20.2 — works
 PC0→Server0 203.0.113.2 — works
 Server0→PC0 192.168.10.10 — fails, as designed (outside Level 0 cannot start traffic to inside Level 100)
-<img width="1020" height="440" alt="ASW Firewall 1b" src="https://github.com/user-attachments/assets/89fc65cb-71ad-4fc7-9aee-c8661fe76030" />
-
-<img width="930" height="759" alt="ASW Firewall 1" src="https://github.com/user-attachments/assets/62266e61-70cb-4f4d-af89-55969b50e7b7" />
-<img width="591" height="460" alt="ASA Firewall 2" src="https://github.com/user-attachments/assets/6776e285-4d7a-40e0-9432-ee3eae0e0202" />
-<img width="626" height="525" alt="ASA Firewall 4 Router reconfig" src="https://github.com/user-attachments/assets/0eae1c35-a269-40eb-b412-8377688df9ba" />
-
 Step 3 — NAT/PAT (verified)
 ASA only:
 object network INSIDE-NET
@@ -62,43 +56,47 @@ object network INSIDE-NET
 Proof — show xlate:
 ICMP PAT from inside:192.168.10.10 to outside:192.168.20.1/39844
 Inside PCs are hidden behind the ASA outside address 192.168.20.1.
+Step 4 — Static NAT (verified 2026-12-14)
+PC0 gets a permanent one-to-one outside address, 192.168.20.10:
+ASA:
+object network PC0-STATIC
+ host 192.168.10.10
+ nat (inside,outside) static 192.168.20.10
+Router0:
+ip route 192.168.20.10 255.255.255.255 192.168.20.1
+Proof — show xlate:
+NAT from inside:192.168.10.10/32 to outside:192.168.20.10/32 flags s
+Tests:
+PC0→Server0 203.0.113.2 — works (0% loss on the second ping)
+Server0→192.168.20.10 — still fails, as designed. Static NAT creates the translation, but nothing has allowed outside traffic in yet. That is the ACL in Step 5.
+Step 5 — ACL (verified 2026-12-14)
+One inbound rule on the outside interface: Server0, and only Server0, may ping PC0. Everything else inbound is denied by the implicit deny.
+ASA:
+access-list OUTSIDE-IN extended permit icmp host 203.0.113.2 host 192.168.10.10 echo
+access-group OUTSIDE-IN in interface outside
+Note: the ACL destination is PC0's real inside address 192.168.10.10, not the mapped 192.168.20.10. Server0 still pings 192.168.20.10; the ASA translates first, then checks the ACL.
+Tests:
+Server0→192.168.20.10 — works now (4/4 replies, 0% loss)
+Server0→PC1 192.168.10.11 — still fails, the ACL only allows PC0
+PC0→Server0 203.0.113.2 — still works, inside to outside untouched
 Screenshots
 Topology overview
-
-!ASA Firewall Lab Topology
+ASA Firewall Lab Topology
 Step 2 — ASA interfaces and routes
 ASA Vlan1 inside 192.168.10.1 and Vlan2 outside 192.168.20.1 up, with the default route via Router0 192.168.20.2.
-!ASA Step 2 Show Route
-<img width="595" height="337" alt="ASA Firewall 4b ASA vlan 1 issue" src="https://github.com/user-attachments/assets/af9f6462-8ef5-429a-a9eb-0872079a3b56" />
-<img width="600" height="576" alt="ASA Firewall 4c ASA vlan 1 fixed" src="https://github.com/user-attachments/assets/595e5de4-127b-4b3c-b801-635c6e732b45" />
-
+ASA Step 2 Show Route
 Step 2 — Ping tests
 Inside to outside works (PC0 to Router0 192.168.20.2 and Server0 203.0.113.2). Outside to inside is blocked (Server0 to PC0 192.168.10.10 fails, as designed).
-!ASA Step 2 Ping Tests
-<img width="615" height="575" alt="ASA Firewall 7 dynamic interface" src="https://github.com/user-attachments/assets/b5c5e364-98c7-4ef2-8313-c0e85d5b1e21" />
-<img width="615" height="575" alt="ASA Firewall 7 dynamic interface" src="https://github.com/user-attachments/assets/13f366b8-8613-44ab-aabc-765c38706233" />
-<img width="614" height="242" alt="ASA Firewall 6 server fail check" src="https://github.com/user-attachments/assets/a6a94f71-09de-427a-898d-3210f6cf594c" />
-
+ASA Step 2 Ping Tests
 Step 3 — NAT/PAT proof
 show xlate showing PC0 translated behind the ASA outside address: ICMP PAT from inside:192.168.10.10 to outside:192.168.20.1/39844.
-!ASA Step 3 NAT PAT Show Xlate
-Troubleshooting notes
-ASA Vlan1 was initially unassigned — it had no IP, so PC0→192.168.10.1 failed. Fixed by re-entering the Vlan1 IP.
-Router0 Gig0/0 was initially typed as 192.168.2.2 (missing a zero). The static route would not install because next-hop 192.168.20.1 was unreachable. Corrected to 192.168.20.2, then show ip route showed S 192.168.10.0/24 via 192.168.20.1.
-Packet Tracer's ASA has no inspection_default class-map by default — create it first. The policy-map name is global_policy (underscore, not hyphen).
-Ping to the ASA's own outside address 192.168.20.1 is dropped by the ASA by default. Test through-traffic (192.168.20.2, 203.0.113.2) instead.
-Next
-Static NAT
-ACLs
-DMZ 10.0.0.0/24, Security Level 50 — Web / DNS / FTP servers
-<img width="615" height="575" alt="image" src="https://github.com/user-attachments/assets/270830df-ab08-4f3c-9f04-a199a77883c2" />
-
+ASA Step 3 NAT PAT Show Xlate
 Step 4 — Static NAT proof
 show xlate showing the permanent static translation, flags s: NAT from inside:192.168.10.10/32 to outside:192.168.20.10/32.
-!ASA Step 4 Static NAT Show Xlate
+ASA Step 4 Static NAT Show Xlate
 Step 5 — ACL proof
 Server0 can now ping PC0 at 192.168.20.10, PC1 at 192.168.10.11 is still blocked, and PC0 to Server0 still works.
-!ASA Step 5 ACL Ping Tests
+ASA Step 5 ACL Ping Tests
 Troubleshooting notes
 ASA Vlan1 was initially unassigned — it had no IP, so PC0→192.168.10.1 failed. Fixed by re-entering the Vlan1 IP.
 Router0 Gig0/0 was initially typed as 192.168.2.2 (missing a zero). The static route would not install because next-hop 192.168.20.1 was unreachable. Corrected to 192.168.20.2, then show ip route showed S 192.168.10.0/24 via 192.168.20.1.
